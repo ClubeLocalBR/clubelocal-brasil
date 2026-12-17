@@ -1,0 +1,86 @@
+rules_version = '2';
+
+// ClubeLocal Brasil — regras do Cloud Firestore
+// Cole em: Firebase Console > Firestore Database > Regras > Publicar
+// (ou use `firebase deploy --only firestore:rules`).
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function logado() {
+      return request.auth != null;
+    }
+
+    function emailConfirmado() {
+      return logado() && request.auth.token.email_verified == true;
+    }
+
+    function texto(v, min, max) {
+      return v is string && v.size() >= min && v.size() <= max;
+    }
+
+    // ---------- Estabelecimentos ----------
+    function itemValido(d) {
+      return d.keys().hasOnly([
+               'nome', 'categoria', 'cidade', 'estado', 'telefone',
+               'descricao', 'donoId', 'criadoEm', 'atualizadoEm'
+             ])
+             && d.keys().hasAll([
+               'nome', 'categoria', 'cidade', 'estado', 'telefone',
+               'descricao', 'donoId', 'criadoEm', 'atualizadoEm'
+             ])
+             && texto(d.nome, 2, 80)
+             && texto(d.categoria, 2, 60)
+             && texto(d.cidade, 2, 60)
+             && texto(d.estado, 2, 2)
+             && d.telefone is string && d.telefone.size() <= 11
+             && d.descricao is string && d.descricao.size() <= 500;
+    }
+
+    match /itens/{itemId} {
+      // Para um diretório público, troque por: allow read: if true;
+      allow read: if logado();
+
+      allow create: if emailConfirmado()
+                    && itemValido(request.resource.data)
+                    && request.resource.data.donoId == request.auth.uid
+                    && request.resource.data.criadoEm == request.time
+                    && request.resource.data.atualizadoEm == request.time;
+
+      allow update: if emailConfirmado()
+                    && resource.data.donoId == request.auth.uid
+                    && itemValido(request.resource.data)
+                    && request.resource.data.donoId == resource.data.donoId
+                    && request.resource.data.criadoEm == resource.data.criadoEm
+                    && request.resource.data.atualizadoEm == request.time;
+
+      allow delete: if logado() && resource.data.donoId == request.auth.uid;
+    }
+
+    // ---------- Perfil do usuário (favoritos) ----------
+    match /users/{uid} {
+      allow read: if logado() && request.auth.uid == uid;
+
+      allow create: if logado() && request.auth.uid == uid
+                    && request.resource.data.keys().hasOnly(['nome', 'email', 'favoritos', 'criadoEm'])
+                    && texto(request.resource.data.nome, 1, 60)
+                    && request.resource.data.email == request.auth.token.email
+                    && request.resource.data.favoritos is list
+                    && request.resource.data.favoritos.size() == 0
+                    && request.resource.data.criadoEm == request.time;
+
+      // Só os favoritos podem mudar (máx. 200).
+      allow update: if logado() && request.auth.uid == uid
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['favoritos'])
+                    && request.resource.data.favoritos is list
+                    && request.resource.data.favoritos.size() <= 200;
+
+      allow delete: if false;
+    }
+
+    // Tudo o mais fica bloqueado.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

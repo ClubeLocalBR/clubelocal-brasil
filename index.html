@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="ClubeLocal Brasil — descubra e divulgue o comércio local da sua cidade." />
+  <meta name="theme-color" content="#14090c" />
+  <title>ClubeLocal Brasil</title>
+  <link rel="stylesheet" href="style.css" />
+  <!-- O script é um módulo ES: precisa rodar via Live Server ou hospedagem, não por duplo clique no arquivo. -->
+  <script type="module" src="script.js"></script>
+</head>
+<body>
+  <a class="pular" href="#conteudo">Pular para o conteúdo</a>
+
+  <header class="topo">
+    <h1>ClubeLocal Brasil</h1>
+    <p id="status-usuario">Verificando sessão...</p>
+  </header>
+
+  <main class="container" id="conteudo">
+
+    <!-- ========== ACESSO / CADASTRO ========== -->
+    <section id="auth-box" class="card" hidden>
+      <h2>Acesso</h2>
+
+      <div class="abas" role="tablist" aria-label="Modo de acesso">
+        <button type="button" role="tab" class="aba ativa" data-modo="login" aria-selected="true">Entrar</button>
+        <button type="button" role="tab" class="aba" data-modo="cadastro" aria-selected="false">Criar conta</button>
+      </div>
+
+      <form id="form-auth" novalidate>
+        <div id="campo-nome" hidden>
+          <label for="nome-usuario">Seu nome</label>
+          <input type="text" id="nome-usuario" maxlength="60" autocomplete="name" placeholder="Maria Silva" />
+        </div>
+
+        <label for="email">E-mail</label>
+        <input type="email" id="email" required autocomplete="email" placeholder="seu@email.com" />
+
+        <label for="senha">Senha (mín. 6 caracteres)</label>
+        <input type="password" id="senha" required minlength="6" autocomplete="current-password" placeholder="••••••••" />
+
+        <div class="acoes">
+          <button type="submit" id="btn-submit-auth">Entrar</button>
+          <button type="button" id="btn-reset" class="link">Esqueci minha senha</button>
+        </div>
+      </form>
+
+      <p id="msg-auth" class="mensagem" role="status" aria-live="polite"></p>
+    </section>
+
+    <!-- ========== ÁREA LOGADA ========== -->
+    <section id="app-box" class="card" hidden>
+      <div class="barra-topo">
+        <div><strong>Logado como:</strong> <span id="user-email"></span></div>
+        <button type="button" id="btn-sair" class="secundario">Sair</button>
+      </div>
+
+      <div id="aviso-verificacao" class="aviso" hidden>
+        <p><strong>Confirme seu e-mail</strong> para poder cadastrar estabelecimentos. Enviamos um link para a sua caixa de entrada (veja também o spam).</p>
+        <div class="acoes">
+          <button type="button" id="btn-reenviar" class="secundario">Reenviar e-mail</button>
+          <button type="button" id="btn-ja-verifiquei">Já confirmei</button>
+        </div>
+      </div>
+
+      <nav class="abas" role="tablist" aria-label="Seções">
+        <button type="button" role="tab" class="aba ativa" data-aba="explorar" aria-selected="true">Explorar</button>
+        <button type="button" role="tab" class="aba" data-aba="favoritos" aria-selected="false">Favoritos <span id="cnt-fav" class="selo">0</span></button>
+        <button type="button" role="tab" class="aba" data-aba="meus" aria-selected="false">Meus <span id="cnt-meus" class="selo">0</span></button>
+        <button type="button" role="tab" class="aba" data-aba="cadastrar" aria-selected="false">+ Cadastrar</button>
+      </nav>
+
+      <!-- Lista -->
+      <div id="painel-lista">
+        <div class="filtros">
+          <input type="search" id="busca" placeholder="Buscar por nome, categoria, cidade..." aria-label="Buscar" />
+          <select id="filtro-estado" aria-label="Filtrar por estado"><option value="">Todos os estados</option></select>
+          <select id="filtro-categoria" aria-label="Filtrar por categoria"><option value="">Todas as categorias</option></select>
+        </div>
+        <p id="contagem" class="muted" aria-live="polite"></p>
+        <ul id="lista-itens" class="lista"></ul>
+        <div class="acoes centro">
+          <button type="button" id="btn-mais" class="secundario" hidden>Carregar mais</button>
+        </div>
+      </div>
+
+      <!-- Formulário (criar / editar) -->
+      <div id="painel-form" hidden>
+        <h3 id="titulo-form">Cadastrar estabelecimento</h3>
+        <form id="form-item" novalidate>
+          <label for="nome-local">Nome *</label>
+          <input type="text" id="nome-local" required maxlength="80" placeholder="Ex: Padaria Central" />
+
+          <label for="categoria-local">Categoria *</label>
+          <input type="text" id="categoria-local" required maxlength="60" list="sugestoes-categoria" placeholder="Ex: Padaria" />
+          <datalist id="sugestoes-categoria"></datalist>
+
+          <div class="linha">
+            <div>
+              <label for="cidade-local">Cidade *</label>
+              <input type="text" id="cidade-local" required maxlength="60" placeholder="Ex: Campinas" />
+            </div>
+            <div class="estreito">
+              <label for="estado-local">UF *</label>
+              <select id="estado-local" required><option value="">UF</option></select>
+            </div>
+          </div>
+
+          <label for="telefone-local">Telefone / WhatsApp</label>
+          <input type="tel" id="telefone-local" inputmode="tel" maxlength="16" placeholder="(19) 91234-5678" />
+
+          <label for="descricao-local">Descrição</label>
+          <textarea id="descricao-local" rows="4" maxlength="500" placeholder="Horários, diferenciais, endereço..."></textarea>
+          <small class="muted"><span id="cnt-desc">0</span>/500</small>
+
+          <div class="acoes">
+            <button type="submit" id="btn-salvar">Salvar</button>
+            <button type="button" id="btn-cancelar" class="secundario">Cancelar</button>
+          </div>
+        </form>
+        <p id="msg-db" class="mensagem" role="status" aria-live="polite"></p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="rodape">
+    <p>© <span id="ano"></span> ClubeLocal Brasil — feito para fortalecer o comércio local.</p>
+  </footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>
